@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 196" fill="none">
+  <defs>
+    <pattern id="grid" width="72" height="36" patternUnits="userSpaceOnUse">
+      <path d="M0 0 72 36M0 36 72 0" stroke="#4c8cec" stroke-opacity=".17" stroke-width=".8"/>
+      <circle cx="36" cy="18" r="1.2" fill="#67a0ff" fill-opacity=".28"/>
+    </pattern>
+    <radialGradient id="glow">
+      <stop stop-color="#246cff" stop-opacity=".32"/><stop offset="1" stop-color="#1755de" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#1e59bd"/><stop offset=".49" stop-color="#2868ed"/><stop offset=".5" stop-color="#1846ae"/><stop offset="1" stop-color="#0a2765"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".8" y2="1">
+      <stop stop-color="#1250c9"/><stop offset="1" stop-color="#183682"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".8" y2="1">
+      <stop stop-color="#55adff"/><stop offset=".58" stop-color="#2878fb"/><stop offset="1" stop-color="#1d4fd6"/>
+    </linearGradient>
+    <g id="node">
+      <ellipse rx="10" ry="6" fill="#2475f3" opacity=".18"/>
+      <ellipse rx="5" ry="3" fill="#16458b" stroke="#5ea5ff"/>
+      <ellipse rx="2.5" ry="1.5" fill="#b0ddff"/>
+    </g>
+    <path id="surface" d="M-80-4-9-40Q0-44 9-40L80-4Q89 0 80 5L9 41Q0 45-9 41L-80 5Q-89 0-80-4Z"/>
+    <g id="plate">
+      <path d="M-84 0v10q0 3 5 5l70 35q9 4 18 0l70-35q5-2 5-5V0Z" fill="url(#edge)" stroke="#4289fd"/>
+      <use href="#surface" fill="url(#face)" stroke="#68abff" stroke-width="1.4"/>
+      <path d="m51 25 20-10m-28 14 2-1" stroke="#92d8ff" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path fill="url(#grid)" d="M0 0h536v196H0z"/>
+  <ellipse cx="315" cy="101" rx="219" ry="141" fill="url(#glow)"/>
+  <g stroke="#3478ea" stroke-width="1.3" stroke-linejoin="round">
+    <path d="m324 108-90-45h-72L36 0M324 108l-90 45h-72L36 216M324 108l90-45h72l72-36M324 108l90 45h72l72 36"/>
+    <path d="m324 126-90-45h-90L0 153m324-27-90 45h-72L0 90m324 36 90-45h36l108 54m-234-9 90 45h36l108-54" opacity=".58"/>
+    <path d="m324 126-54-27V45L162-9m162 135 54-27V45L486-9m-162 135-144 72m144-72 144 72" opacity=".8"/>
+  </g>
+  <use href="#node" x="162" y="63"/><use href="#node" x="162" y="153"/>
+  <use href="#node" x="108" y="99"/><use href="#node" x="234" y="27"/>
+  <use href="#node" x="486" y="63"/><use href="#node" x="486" y="153"/>
+  <use href="#node" x="414" y="27"/><use href="#node" x="450" y="171"/>
+  <g transform="translate(324 116)">
+    <use href="#plate" opacity=".7"/>
+    <use href="#plate" y="-26"/>
+    <use href="#plate" y="-52"/>
+    <use href="#surface" y="-52" fill="url(#top)" stroke="#93ceff" stroke-width="1.5"/>
+    <use href="#surface" transform="translate(0 -52) scale(.87)" stroke="#a7ddff" stroke-opacity=".5"/>
+    <path d="m-35-49 13 6 21-27-3 35 24-26 14 7" stroke="#ebf7ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
