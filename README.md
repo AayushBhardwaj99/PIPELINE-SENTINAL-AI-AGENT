@@ -4,9 +4,9 @@
 
 Pipeline Sentinel is a local development foundation for investigating enterprise financial integration failures. A missing source column, invalid date or rejected API request can interrupt a financial close. Operators then have to reconstruct what happened from separate logs, database records and payloads. The long-term goal is to bring that evidence together and propose fixes for human review.
 
-**Phase 1 · v0.1.0** provides a working API, a migrated PostgreSQL database, a React service status page and an optional Gemini connection check. The application does not ingest data, monitor jobs, create incidents, run an agent or perform remediation yet.
+**Phase 2 · Step 1** adds storage for financial invoices and field mappings to the Phase 1 foundation. The FastAPI service, React status page and optional Gemini connection check remain at v0.1.0. The application does not ingest data, apply mappings, monitor jobs, create incidents, run an agent or perform remediation yet.
 
-[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Implementation and verification report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md)
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md)
 
 ## Start with Docker Compose
 
@@ -123,7 +123,19 @@ No check runs at startup, during builds, on refresh or during automated tests. T
 | `/api/v1/system/status` | HTTP 200 with application metadata, database status and Gemini configuration. A database outage still returns useful status. |
 | `/docs`, `/openapi.json` | Interactive docs and machine-readable schema |
 
-Run Alembic in `backend` using the local environment. Compose runs the upgrade automatically. For a container command use `docker compose exec backend alembic current` from the root.
+### Financial tables and migration
+
+Each `data_sources` row can have many `invoices` and `schema_mappings`. An invoice number must be unique within its source, and each source field can map to only one target per source. PostgreSQL rejects deletion of a source with linked records. See the [database design](docs/ARCHITECTURE.md#database-design) for exact constraints and the rule allowlist.
+
+Revision `0002_financial_etl_foundation` adds both child tables and their indexes after `0001_data_sources`. Keep your existing database and volume. Compose runs the upgrade at backend startup. If the backend is already running with the source mounts, use these commands from the project root.
+
+```powershell
+docker compose exec backend alembic current
+docker compose exec backend alembic upgrade head
+docker compose exec backend alembic check
+```
+
+For host development, run the equivalent commands in `backend` using the local environment.
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic current
@@ -132,7 +144,9 @@ Run Alembic in `backend` using the local environment. Compose runs the upgrade a
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-After an intentional model change, generate a candidate with `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "describe change"` and review the SQL operations. **The first downgrade drops `data_sources` and its contents.** Only on a disposable database use `.\.venv\Scripts\python.exe -m alembic downgrade base` followed by `upgrade head`. The integration tests automate that round trip on a fresh database.
+After an intentional model change, generate a candidate with `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "describe change"` and review the SQL operations.
+
+**Rollback deletes data.** Downgrading to `0001_data_sources` drops both financial tables and all their rows. Downgrading to `base` also removes the source registry. To verify reversibility safely, use the integration suite below. It exercises both paths on disposable databases, including an upgrade and rollback with a pre-existing source record.
 
 ## Run checks
 
@@ -202,7 +216,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 ## Eight-phase roadmap
 
 1. **Foundation — implemented.** Development stack, health checks, schema, tests and status page.
-2. Financial ETL engine with mapped, validated inputs.
+2. **Financial ETL engine — Step 1 implemented.** Invoice and mapping storage is available. Extraction, mapping execution and financial validation remain planned.
 3. Pipeline monitoring and incidents from actual failures.
 4. Authorized diagnostic queries and evidence collection.
 5. Gemini and LangGraph investigations with cited evidence.
