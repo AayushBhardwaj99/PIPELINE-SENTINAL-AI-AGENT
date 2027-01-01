@@ -2,9 +2,9 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 from sqlalchemy.exc import OperationalError
 
+import app.models  # noqa: F401 - register all mappings on Base.metadata
 from app.core.config import get_settings
 from app.db.base import Base
-from app.models import DataSource  # noqa: F401 - register the mapping on Base.metadata
 
 config = context.config
 url = config.attributes.get("database_url") or get_settings().db_url
