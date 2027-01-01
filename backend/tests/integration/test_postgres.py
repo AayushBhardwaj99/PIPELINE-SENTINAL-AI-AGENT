@@ -1,76 +1,20 @@
-"""Run against databases created by this fixture only."""
+"""Phase 1 database and API checks on disposable PostgreSQL databases."""
 
-import os
-from pathlib import Path
 from uuid import UUID, uuid4
 
-import psycopg
 import pytest
 from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from psycopg import sql
 from pydantic import SecretStr
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.db.session import build_engine
 from app.main import create_app
 from app.models import DataSource, SourceType
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def isolated_database():
-    target = os.getenv("TEST_POSTGRES_URL")
-    if not target:
-        pytest.skip("Set TEST_POSTGRES_URL=local to create disposable PostgreSQL databases")
-    settings = (
-        Settings()
-        if target == "local"
-        else Settings(_env_file=None, database_url=target, database_host_override=None)
-    )
-    url = settings.db_url
-    if url.host not in {"127.0.0.1", "localhost", "::1"} or url.query:
-        pytest.fail("Integration tests require a local PostgreSQL host without URL options")
-
-    name = f"sentinel_test_{uuid4().hex}"
-    identifier = sql.Identifier(name)
-    with psycopg.connect(
-        host=url.host,
-        port=url.port or 5432,
-        user=url.username,
-        password=url.password,
-        dbname="postgres",
-        autocommit=True,
-        connect_timeout=4,
-    ) as admin:
-        # Only enter cleanup after we successfully create our own unique database.
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(identifier))
-        try:
-            yield url.set(database=name)
-        finally:
-            admin.execute(sql.SQL("DROP DATABASE {}").format(identifier))
-
-
-@pytest.fixture
-def migrations(isolated_database):
-    config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
-    config.attributes["database_url"] = isolated_database
-    command.upgrade(config, "head")
-    return config
-
-
-@pytest.fixture
-def engine(isolated_database, migrations):
-    db = build_engine(isolated_database)
-    try:
-        yield db
-    finally:
-        db.dispose()
 
 
 def test_upgrade_downgrade_upgrade(engine, migrations):
