@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from threading import BoundedSemaphore
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         configure_logging("DEBUG" if settings.debug else settings.log_level)
         engine = build_engine(settings.db_url)
         app.state.session_factory = sessionmaker(engine)
+        app.state.execution_slots = BoundedSemaphore(2)
         logger.info("application_started")
         try:
             yield
@@ -41,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[str(origin).rstrip("/") for origin in settings.cors_origins],
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PUT"],
     )
 
     @app.middleware("http")

@@ -261,6 +261,10 @@ python-dotenv==1.2.5
     #   -c requirements.txt
     #   pydantic-settings
     #   uvicorn
+python-multipart==0.0.37
+    # via
+    #   -c requirements.txt
+    #   pipeline-sentinel-api (pyproject.toml)
 pyyaml==6.0.5
     # via
     #   -c requirements.txt
