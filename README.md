@@ -4,9 +4,20 @@
 
 Pipeline Sentinel is a local development foundation for investigating enterprise financial integration failures. A missing source column, invalid date or rejected API request can interrupt a financial close. Operators then have to reconstruct what happened from separate logs, database records and payloads. The long-term goal is to bring that evidence together and propose fixes for human review.
 
-**Phase 2 · Step 3** adds invoice mapping, validation and idempotent PostgreSQL loading for the five extraction formats. These Python components run separately from the FastAPI status service. Execution tracking, monitoring and investigation remain future work.
+**Phase 2 · Step 4** connects the five readers to invoice processing in a synchronous Python runner. Each attempt records its status, timing and counts or a safe failure code. PostgreSQL retains the rejected record positions and issues. Monitoring and investigation remain future work.
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 2 report](SENTINEL_PHASE_2_STEP_2_IMPLEMENTATION_REPORT.md)
+
+## Try a tracked run
+
+From the repository root with backend dependencies and local PostgreSQL available, run the following. The local role needs database creation rights. The demo migrates a disposable database, executes four attempts, verifies the stored history and removes its database.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.demo_pipeline
+```
+
+Expect a mixed batch, a replay, a malformed file and a clean batch. See the [run tracking guide](docs/PIPELINE_RUNS.md) and [Step 4 report](SENTINEL_PHASE_2_STEP_4_IMPLEMENTATION_REPORT.md). For a persistent local installation, [upgrade to the latest migration](#financial-tables-and-migration) before using the runner.
 
 ## Process a synthetic invoice batch
 
@@ -148,7 +159,7 @@ No check runs at startup, during builds, on refresh or during automated tests. T
 
 Each `data_sources` row can have many `invoices` and `schema_mappings`. An invoice number must be unique within its source, and each source field can map to only one target per source. PostgreSQL rejects deletion of a source with linked records. See the [database design](docs/ARCHITECTURE.md#database-design) for exact constraints and the rule allowlist.
 
-Revision `0002_financial_etl_foundation` adds both child tables and their indexes after `0001_data_sources`. Keep your existing database and volume. Compose runs the upgrade at backend startup. If the backend is already running with the source mounts, use these commands from the project root.
+Revision `0002_financial_etl_foundation` adds both financial tables after `0001_data_sources`. Revision `0003_pipeline_runs` adds `pipeline_runs` and `failed_records`. Downgrading to `0002` deletes tracking history. Keep your existing database and volume. Compose runs the upgrade at backend startup. If the backend is already running with the source mounts, use these commands from the project root.
 
 ```powershell
 docker compose exec backend alembic current
@@ -237,7 +248,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 ## Eight-phase roadmap
 
 1. **Foundation — implemented.** Development stack, health checks, schema, tests and status page.
-2. **Financial ETL engine — Steps 1–3 implemented.** Storage, five readers, explicit mappings, invoice validation and duplicate-safe loading. Execution tracking remains planned.
+2. **Financial ETL engine — Steps 1–4 implemented.** Storage, five readers, explicit mappings, invoice validation, duplicate-safe loading, run history and rejection evidence.
 3. Pipeline monitoring and incidents from actual failures.
 4. Authorized diagnostic queries and evidence collection.
 5. Gemini and LangGraph investigations with cited evidence.

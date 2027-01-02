@@ -111,7 +111,7 @@ There is no unconditional update, automatic retry or inner commit. Record errors
 
 A recursive copy retains the original JSON-compatible record and nested fields. Accepted invoices store this copy in JSONB. Outcomes retain internal copies excluded from representation and serialization. A caller supplying arbitrary Python objects outside the extraction contract receives a rejected position with an empty payload. JSONB-incompatible strings also cause rejection. Private source labels, worksheet names and internal attributes still require access controls.
 
-Rejections live only in memory. A future investigation might use a safe field name, issue code and row to locate the offending input, with separately authorized access to evidence. No incident, agent or persistent failure history exists here. Keep extraction limits in place because this service retains the batch and copies while holding a transaction. Production deployment would also need access control, retention policies and workload budgets.
+Standalone `process_batch` keeps rejections in memory. Use the [Step 4 runner](PIPELINE_RUNS.md) for persistent summaries and record failures. Both entry points use the same invoice validation and loading logic. Keep extraction limits in place because this service retains the batch and copies while holding a transaction. Production deployment would also need access control, retention policies and workload budgets.
 
 ## Test locally
 

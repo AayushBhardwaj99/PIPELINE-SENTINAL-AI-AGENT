@@ -30,6 +30,7 @@ One Python service owns configuration, database access and external integrations
 | `app/models` | DataSource, Invoice and SchemaMapping, including source types and allowed transformation names |
 | `app/pipelines/extraction` | Factory, limits, source readers, record metadata and sanitized errors |
 | `app/pipelines/processing` | Explicit field mappings, canonical invoice validation, duplicate checks and transactional loading |
+| `app/pipelines/runner.py` | Synchronous execution, transaction ownership and durable run summaries |
 | `backend/scripts/demo_extraction.py` | Offline comparison of five synthetic inputs and a controlled failure |
 | `backend/migrations` | Reviewed schema history, shared metadata and Alembic entry point |
 | `app/services/gemini_service.py` | Short, opt-in Gemini probe and sanitized result mapping |
@@ -97,6 +98,16 @@ The [extraction guide](EXTRACTION.md) defines positions, precision, limits and s
 Only valid records enter duplicate classification. The loader groups by invoice number within a source, sorts identities and queries up to 250 at a time. Conflicting new versions are rejected together. A targeted PostgreSQL conflict clause prevents overwrites. A fresh read under READ COMMITTED compares a concurrent winner before classifying the loser.
 
 Record errors stay in memory. Database failures roll back the transaction. Only a successful commit returns outcomes and counts. The [processing guide](FINANCIAL_PROCESSING.md) explains raw evidence, concurrency assumptions and replay. No public route or worker invokes this service.
+
+## Phase 2, Step 4
+
+```text
+data_sources.id ──< pipeline_runs.id ──< failed_records.run_id
+```
+
+The [tracked runner](PIPELINE_RUNS.md) commits a `RUNNING` row first. It then reads the source outside a database transaction. A second transaction locks that run, validates the source again and calls the same invoice processing code used by Step 3. The runner saves rejected rows in bounded groups and commits them with eligible invoices and the final summary. Standalone `process_batch` still owns its own transaction and creates no run history.
+
+If execution fails, a fresh transaction locks the run and checks its durable state. A committed result survives a lost acknowledgement. A still-running attempt becomes failed with a stage and code. A process termination or unavailable database can leave an unresolved run. No automatic restart, incident, API route or background task is involved.
 
 ## Gemini boundary
 
