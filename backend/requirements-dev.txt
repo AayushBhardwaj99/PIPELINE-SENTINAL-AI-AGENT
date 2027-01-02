@@ -47,11 +47,19 @@ cryptography==51.0.1
     # via
     #   -c requirements.txt
     #   google-auth
+defusedxml==0.7.1
+    # via
+    #   -c requirements.txt
+    #   pipeline-sentinel-api (pyproject.toml)
 distro==1.9.0
     # via
     #   -c requirements.txt
     #   google-genai
     #   langsmith
+et-xmlfile==2.0.0
+    # via
+    #   -c requirements.txt
+    #   openpyxl
 fastapi==0.170.8
     # via
     #   -c requirements.txt
@@ -173,6 +181,14 @@ meteorjson==3.13.0
     #   -c requirements.txt
     #   langgraph-sdk
     #   langsmith
+numpy==2.6.0
+    # via
+    #   -c requirements.txt
+    #   pandas
+openpyxl==3.1.5
+    # via
+    #   -c requirements.txt
+    #   pipeline-sentinel-api (pyproject.toml)
 opentelemetry-api==1.46.2
     # via
     #   -c requirements.txt
@@ -187,6 +203,10 @@ packaging==26.4
     #   langchain-core
     #   langsmith
     #   pytest
+pandas==3.1.2
+    # via
+    #   -c requirements.txt
+    #   pipeline-sentinel-api (pyproject.toml)
 pluggy==1.7.0
     # via pytest
 psycopg==3.3.11
@@ -232,6 +252,10 @@ pygments==2.21.1
     # via pytest
 pytest==9.2.0
     # via pipeline-sentinel-api (pyproject.toml)
+python-dateutil==4.0.0
+    # via
+    #   -c requirements.txt
+    #   pandas
 python-dotenv==1.2.5
     # via
     #   -c requirements.txt
@@ -304,10 +328,12 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-tzdata==2026.6 ; sys_platform == 'win32'
+tzdata==2026.6
     # via
     #   -c requirements.txt
+    #   pandas
     #   psycopg
+    #   python-dateutil
 urllib3==2.8.1
     # via
     #   -c requirements.txt
