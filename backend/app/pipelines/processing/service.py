@@ -76,53 +76,9 @@ def process_batch(
 ) -> ProcessingResult:
     """Accept a Step 2 result. Only return successful counts after commit."""
     start = perf_counter()
-    if batch.record_count > ExtractionLimits().max_records:
-        raise BatchError("batch_limit", "Processing record limit exceeded")
-    if not isinstance(date_format, DateFormat):
-        raise ConfigurationError("invalid_date_policy", "Choose a supported date format")
     try:
         with session_factory.begin() as session:
-            mappings = _configuration(session, source_id, batch, date_format)
-            payloads = []
-            valid = {}
-            issues = {}
-            for i, record in enumerate(batch.records):
-                # Strict recursive validation builds independent dictionaries and lists.
-                try:
-                    raw = RAW_OBJECT.validate_python(record.raw_data, strict=True)
-                except ValidationError:
-                    # An out-of-contract caller may have supplied arbitrary Python
-                    # objects. Retain the position without copying those objects.
-                    payloads.append({})
-                    issues[i] = (INVALID_PAYLOAD,)
-                    continue
-                payloads.append(raw)
-                if not _safe_strings(raw):
-                    issues[i] = (INVALID_PAYLOAD,)
-                    continue
-                invoice, errors = transform(raw, mappings, date_format)
-                if invoice is None:
-                    issues[i] = errors
-                else:
-                    valid[i] = invoice
-
-            decisions = load_invoices(session, source_id, valid, payloads)
-            outcomes = []
-            for i, record in enumerate(batch.records):
-                status = Status.REJECTED if i in issues else decisions[i]
-                errors = issues.get(i, ())
-                if status == Status.REJECTED and not errors:
-                    errors = (CONFLICT,)
-                outcomes.append(
-                    Outcome(
-                        record_index=record.record_index,
-                        row_number=record.row_number,
-                        worksheet=record.worksheet,
-                        raw_payload=payloads[i],
-                        status=status,
-                        errors=errors,
-                    )
-                )
+            outcomes = stage_batch(session, source_id, batch, date_format)
     except SQLAlchemyError:
         raise BatchError("database_failure", "Invoice transaction failed") from None
     except ValidationError:
@@ -131,5 +87,57 @@ def process_batch(
         ) from None
 
     return ProcessingResult(
-        source_id=source_id, outcomes=tuple(outcomes), duration_ms=(perf_counter() - start) * 1000
+        source_id=source_id, outcomes=outcomes, duration_ms=(perf_counter() - start) * 1000
     )
+
+
+def stage_batch(
+    session: Session, source_id: UUID, batch: ExtractionResult, date_format: DateFormat
+) -> tuple[Outcome, ...]:
+    """Stage invoice decisions in the caller's transaction. Do not publish until commit."""
+    if batch.record_count > ExtractionLimits().max_records:
+        raise BatchError("batch_limit", "Processing record limit exceeded")
+    if not isinstance(date_format, DateFormat):
+        raise ConfigurationError("invalid_date_policy", "Choose a supported date format")
+    mappings = _configuration(session, source_id, batch, date_format)
+    payloads = []
+    valid = {}
+    issues = {}
+    for i, record in enumerate(batch.records):
+        # Strict recursive validation builds independent dictionaries and lists.
+        try:
+            raw = RAW_OBJECT.validate_python(record.raw_data, strict=True)
+        except ValidationError:
+            # An out-of-contract caller may have supplied arbitrary Python
+            # objects. Retain the position without copying those objects.
+            payloads.append({})
+            issues[i] = (INVALID_PAYLOAD,)
+            continue
+        payloads.append(raw)
+        if not _safe_strings(raw):
+            issues[i] = (INVALID_PAYLOAD,)
+            continue
+        invoice, errors = transform(raw, mappings, date_format)
+        if invoice is None:
+            issues[i] = errors
+        else:
+            valid[i] = invoice
+
+    decisions = load_invoices(session, source_id, valid, payloads)
+    outcomes = []
+    for i, record in enumerate(batch.records):
+        status = Status.REJECTED if i in issues else decisions[i]
+        errors = issues.get(i, ())
+        if status == Status.REJECTED and not errors:
+            errors = (CONFLICT,)
+        outcomes.append(
+            Outcome(
+                record_index=record.record_index,
+                row_number=record.row_number,
+                worksheet=record.worksheet,
+                raw_payload=payloads[i],
+                status=status,
+                errors=errors,
+            )
+        )
+    return tuple(outcomes)
