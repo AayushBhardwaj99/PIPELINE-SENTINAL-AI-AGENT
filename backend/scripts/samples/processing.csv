@@ -1,0 +1,7 @@
+bill_no,supplier,amt,issued_on
+000123," Fablefinch, Ltd ",25000.50,2026-01-15
+000123,"Fablefinch, Ltd",25000.5,2026-01-15
+000124,Étoile Paperworks,4.05,2026-01-16
+000124,Étoile Paperworks,4.10,2026-01-16
+000125,Étoile Paperworks,-1.00,2026-01-17
+000126,Étoile Paperworks,8.00,2026-02-31
