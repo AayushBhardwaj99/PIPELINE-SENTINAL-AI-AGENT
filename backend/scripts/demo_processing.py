@@ -52,28 +52,32 @@ def disposable_database():
             admin.execute(sql.SQL("DROP DATABASE {}").format(identifier))
 
 
+def register_source(sessions):
+    with sessions.begin() as session:
+        source = DataSource(name="Synthetic billing", source_type=SourceType.CSV)
+        for label, target in (
+            ("bill_no", "invoice_number"),
+            ("supplier", "vendor_name"),
+            ("amt", "amount"),
+            ("issued_on", "invoice_date"),
+        ):
+            source.schema_mappings.append(
+                SchemaMapping(
+                    source_field=label,
+                    target_field=target,
+                    is_required=True,
+                    transformation=Transformation.TRIM if label == "supplier" else None,
+                )
+            )
+        session.add(source)
+        session.flush()
+        return source.id
+
+
 def run_demo():
     batch = get_extractor("CSV").extract(ROOT / "scripts/samples/processing.csv")
     with disposable_database() as sessions:
-        with sessions.begin() as session:
-            source = DataSource(name="Synthetic billing", source_type=SourceType.CSV)
-            for label, target in (
-                ("bill_no", "invoice_number"),
-                ("supplier", "vendor_name"),
-                ("amt", "amount"),
-                ("issued_on", "invoice_date"),
-            ):
-                source.schema_mappings.append(
-                    SchemaMapping(
-                        source_field=label,
-                        target_field=target,
-                        is_required=True,
-                        transformation=Transformation.TRIM if label == "supplier" else None,
-                    )
-                )
-            session.add(source)
-            session.flush()
-            source_id = source.id
+        source_id = register_source(sessions)
 
         for label, expected in (("first", (1, 1, 4)), ("repeat", (0, 2, 4))):
             result = process_batch(source_id, batch, sessions)
