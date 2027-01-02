@@ -4,9 +4,20 @@
 
 Pipeline Sentinel is a local development foundation for investigating enterprise financial integration failures. A missing source column, invalid date or rejected API request can interrupt a financial close. Operators then have to reconstruct what happened from separate logs, database records and payloads. The long-term goal is to bring that evidence together and propose fixes for human review.
 
-**Phase 2 · Step 2** adds a Python library for extracting raw financial records from CSV, XLSX, JSON, XML and a trusted REST source. It runs separately from the FastAPI service, React status page and optional Gemini connection check. The database foundation is in place. Mapping, financial validation, loading, monitoring and investigation remain future work.
+**Phase 2 · Step 3** adds invoice mapping, validation and idempotent PostgreSQL loading for the five extraction formats. These Python components run separately from the FastAPI status service. Execution tracking, monitoring and investigation remain future work.
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 2 report](SENTINEL_PHASE_2_STEP_2_IMPLEMENTATION_REPORT.md)
+
+## Process a synthetic invoice batch
+
+With local PostgreSQL running and the backend development dependencies installed, run this from the repository root. The local role needs permission to create databases. The demo creates a disposable database on loopback, processes the same six records twice and removes that database. It leaves the development tables untouched.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.demo_processing
+```
+
+Expect one insert, one identical duplicate and four rejections on the first pass. The second pass inserts zero. See the [financial processing guide](docs/FINANCIAL_PROCESSING.md) for mapping rules and transaction behavior, and the [Step 3 report](SENTINEL_PHASE_2_STEP_3_IMPLEMENTATION_REPORT.md) for verification.
 
 ## Try extraction offline
 
@@ -226,7 +237,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 ## Eight-phase roadmap
 
 1. **Foundation — implemented.** Development stack, health checks, schema, tests and status page.
-2. **Financial ETL engine — Steps 1 and 2 implemented.** Invoice and mapping storage plus five source readers. Mapping execution, financial validation and loading remain planned.
+2. **Financial ETL engine — Steps 1–3 implemented.** Storage, five readers, explicit mappings, invoice validation and duplicate-safe loading. Execution tracking remains planned.
 3. Pipeline monitoring and incidents from actual failures.
 4. Authorized diagnostic queries and evidence collection.
 5. Gemini and LangGraph investigations with cited evidence.

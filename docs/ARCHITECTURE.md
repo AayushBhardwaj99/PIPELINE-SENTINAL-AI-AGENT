@@ -29,6 +29,7 @@ One Python service owns configuration, database access and external integrations
 | `app/db` | Declarative base, connection pool and request-scoped sessions |
 | `app/models` | DataSource, Invoice and SchemaMapping, including source types and allowed transformation names |
 | `app/pipelines/extraction` | Factory, limits, source readers, record metadata and sanitized errors |
+| `app/pipelines/processing` | Explicit field mappings, canonical invoice validation, duplicate checks and transactional loading |
 | `backend/scripts/demo_extraction.py` | Offline comparison of five synthetic inputs and a controlled failure |
 | `backend/migrations` | Reviewed schema history, shared metadata and Alembic entry point |
 | `app/services/gemini_service.py` | Short, opt-in Gemini probe and sanitized result mapping |
@@ -73,7 +74,7 @@ The unique keys allow separate sources to reuse an invoice number or field label
 
 Use `Decimal("1250.75")` for money. The ORM rejects floats, non-finite values, negatives, amounts outside `NUMERIC(18, 2)` and values that would require rounding. Zero is allowed. PostgreSQL enforces precision, a nonnegative amount and exclusion of `NaN`. Direct SQL can round extra fractional digits to the column scale, so future writers should use the model's Decimal guard.
 
-**Mapping storage.** Source labels have a 255-character limit and target names a 100-character limit. For example, a source field `Invoice No` can target `invoice_number` with `TRIM` and `is_required=true`. The flag defaults to false. Only `TRIM`, `UPPER`, `LOWER` or SQL `NULL` are accepted as transformations. SQLAlchemy checks rule names at bind time and PostgreSQL enforces a check constraint on direct writes. Defaults are inert text. No rule runs during storage. Future code can dispatch on the enum using explicitly implemented functions.
+**Mapping storage.** Source labels have a 255-character limit and target names a 100-character limit. For example, a source field `Invoice No` can target `invoice_number` with `TRIM` and `is_required=true`. The flag defaults to false. Only `TRIM`, `UPPER`, `LOWER` or SQL `NULL` are accepted as transformations. SQLAlchemy checks rule names at bind time and PostgreSQL enforces a check constraint on direct writes. Defaults are inert text. Only the processing service applies rules to incoming values.
 
 **Migration boundary.** Revision `0002_financial_etl_foundation` adds the two child tables without altering `data_sources`. Its downgrade removes both child tables and their indexes. The [migration instructions](../README.md#financial-tables-and-migration) explain how to apply the upgrade and verify rollback on disposable databases.
 
@@ -89,7 +90,13 @@ This path runs in a caller's Python process. It has no FastAPI route, database s
 
 The [extraction guide](EXTRACTION.md) defines positions, precision, limits and security. In particular, the backend controls paths and endpoint configuration. The HTTP reader accepts an alias, checks all resolved addresses, pins the connection and consumes one bounded page. XML rejects document types and external entities. Spreadsheet formulas are rejected in the selected sheet.
 
-Step 3 can use the field names in `record.raw_data` to select mappings and carry `record_index` and location into validation results. The original record remains available as evidence. Transformation, business checks and writes have separate responsibilities and remain planned.
+## Phase 2, Step 3
+
+`process_batch(source_id, extraction_result, session_factory)` consumes the in-memory result directly. The caller supplies the existing SQLAlchemy session factory. The service owns one transaction and loads source-specific mappings once. Pure functions apply allowlisted text rules and build strict Pydantic invoices. The ORM and the processor share the same Decimal storage guard.
+
+Only valid records enter duplicate classification. The loader groups by invoice number within a source, sorts identities and queries up to 250 at a time. Conflicting new versions are rejected together. A targeted PostgreSQL conflict clause prevents overwrites. A fresh read under READ COMMITTED compares a concurrent winner before classifying the loser.
+
+Record errors stay in memory. Database failures roll back the transaction. Only a successful commit returns outcomes and counts. The [processing guide](FINANCIAL_PROCESSING.md) explains raw evidence, concurrency assumptions and replay. No public route or worker invokes this service.
 
 ## Gemini boundary
 
