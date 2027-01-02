@@ -1,0 +1,4 @@
+[
+  {"bill_no": "000123", "supplier": "Fablefinch, Ltd", "amt": 25000.50, "issued_on": "2026-01-15"},
+  {"bill_no": "000124", "supplier": "Étoile Paperworks", "amt": 4.05, "issued_on": "2026-01-16"}
+]

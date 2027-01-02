@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoices>
+  <invoice>
+    <bill_no>000123</bill_no>
+    <supplier>Fablefinch, Ltd</supplier>
+    <amt>25000.50</amt>
+    <issued_on>2026-01-15</issued_on>
+  </invoice>
+  <invoice>
+    <bill_no>000124</bill_no>
+    <supplier>Étoile Paperworks</supplier>
+    <amt>4.05</amt>
+    <issued_on>2026-01-16</issued_on>
+  </invoice>
+</invoices>
