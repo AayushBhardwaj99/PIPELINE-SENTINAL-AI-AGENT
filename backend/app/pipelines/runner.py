@@ -129,6 +129,7 @@ def execute_pipeline(
     extractor_options: dict[str, object] | None = None,
     date_format: DateFormat = DateFormat.ISO,
     retain_failed_payloads: bool = False,
+    expected_type: SourceType | None = None,
 ) -> RunSummary:
     """Run one file or configured endpoint alias. Inspect the returned terminal status."""
     run_id = uuid4()
@@ -141,6 +142,9 @@ def execute_pipeline(
     try:
         if not active:
             raise ConfigurationError("inactive_source", "Source is inactive")
+        # A registration change during upload must never turn an alias into a file path.
+        if expected_type is not None and source_type != expected_type:
+            raise ConfigurationError("source_type_mismatch", "Source type changed")
         if type(retain_failed_payloads) is not bool or not isinstance(date_format, DateFormat):
             raise ConfigurationError("invalid_options", "Invalid processing options")
         try:
