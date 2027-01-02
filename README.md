@@ -4,9 +4,19 @@
 
 Pipeline Sentinel is a local development foundation for investigating enterprise financial integration failures. A missing source column, invalid date or rejected API request can interrupt a financial close. Operators then have to reconstruct what happened from separate logs, database records and payloads. The long-term goal is to bring that evidence together and propose fixes for human review.
 
-**Phase 2 · Step 1** adds storage for financial invoices and field mappings to the Phase 1 foundation. The FastAPI service, React status page and optional Gemini connection check remain at v0.1.0. The application does not ingest data, apply mappings, monitor jobs, create incidents, run an agent or perform remediation yet.
+**Phase 2 · Step 2** adds a Python library for extracting raw financial records from CSV, XLSX, JSON, XML and a trusted REST source. It runs separately from the FastAPI service, React status page and optional Gemini connection check. The database foundation is in place. Mapping, financial validation, loading, monitoring and investigation remain future work.
 
-[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md)
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 2 report](SENTINEL_PHASE_2_STEP_2_IMPLEMENTATION_REPORT.md)
+
+## Try extraction offline
+
+Extraction is the first part of extract, transform, load (ETL). It reads source records and keeps their original field names. For example, the synthetic samples preserve the text `000123` and `25000.50` across all five readers. Run the demo from the project root with the backend development dependencies installed. It uses a mock REST response and requires neither PostgreSQL nor a Gemini key.
+
+```powershell
+.\backend\.venv\Scripts\python.exe .\backend\scripts\demo_extraction.py
+```
+
+With a running Compose backend, use `docker compose exec backend python -m scripts.demo_extraction`. Expect two records per format, a preview and one expected CSV width error. See the [extraction guide](docs/EXTRACTION.md) for the factory, configuration, precision, security limits, [synthetic fixtures](backend/scripts/samples) and focused tests.
 
 ## Start with Docker Compose
 
@@ -198,7 +208,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 | AI | Google Gen AI SDK. LangGraph, LangChain Core and LangChain Google GenAI are installed for future work. |
 | UI | React, TypeScript, Vite, Tailwind CSS, Lucide React, locally served Inter |
 | Development | Docker, Compose, Git, Pytest, Ruff, ESLint, Prettier, npm, pip or uv |
-| Planned data processing | pandas, openpyxl, secure XML parsing, Decimal arithmetic |
+| Extraction | Python csv, json and Decimal, openpyxl, defusedxml and HTTPX. pandas is installed. The readers preserve values without automatic type inference. |
 
 ## Troubleshooting
 
@@ -216,7 +226,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 ## Eight-phase roadmap
 
 1. **Foundation — implemented.** Development stack, health checks, schema, tests and status page.
-2. **Financial ETL engine — Step 1 implemented.** Invoice and mapping storage is available. Extraction, mapping execution and financial validation remain planned.
+2. **Financial ETL engine — Steps 1 and 2 implemented.** Invoice and mapping storage plus five source readers. Mapping execution, financial validation and loading remain planned.
 3. Pipeline monitoring and incidents from actual failures.
 4. Authorized diagnostic queries and evidence collection.
 5. Gemini and LangGraph investigations with cited evidence.

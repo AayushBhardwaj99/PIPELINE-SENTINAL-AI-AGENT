@@ -28,6 +28,8 @@ One Python service owns configuration, database access and external integrations
 | `app/schemas` | Explicit public response shapes for FastAPI and OpenAPI |
 | `app/db` | Declarative base, connection pool and request-scoped sessions |
 | `app/models` | DataSource, Invoice and SchemaMapping, including source types and allowed transformation names |
+| `app/pipelines/extraction` | Factory, limits, source readers, record metadata and sanitized errors |
+| `backend/scripts/demo_extraction.py` | Offline comparison of five synthetic inputs and a controlled failure |
 | `backend/migrations` | Reviewed schema history, shared metadata and Alembic entry point |
 | `app/services/gemini_service.py` | Short, opt-in Gemini probe and sanitized result mapping |
 | `backend/scripts/check_gemini.py` | Terminal output and process exit code |
@@ -74,6 +76,20 @@ Use `Decimal("1250.75")` for money. The ORM rejects floats, non-finite values, n
 **Mapping storage.** Source labels have a 255-character limit and target names a 100-character limit. For example, a source field `Invoice No` can target `invoice_number` with `TRIM` and `is_required=true`. The flag defaults to false. Only `TRIM`, `UPPER`, `LOWER` or SQL `NULL` are accepted as transformations. SQLAlchemy checks rule names at bind time and PostgreSQL enforces a check constraint on direct writes. Defaults are inert text. No rule runs during storage. Future code can dispatch on the enum using explicitly implemented functions.
 
 **Migration boundary.** Revision `0002_financial_etl_foundation` adds the two child tables without altering `data_sources`. Its downgrade removes both child tables and their indexes. The [migration instructions](../README.md#financial-tables-and-migration) explain how to apply the upgrade and verify rollback on disposable databases.
+
+## Phase 2, Step 2
+
+```text
+Trusted local files  → CSV / Excel / JSON / XML ─────┐
+                                                      ├→ Batch → ExtractionResult
+Backend alias → HTTPX GET → shared JSON record parser ┘
+```
+
+This path runs in a caller's Python process. It has no FastAPI route, database session or model client. The factory uses `DataSource`'s existing `SourceType` to select one reader. The abstract `Extractor` owns timing and creates a fresh batch for each call. File readers share a bounded read, and JSON and REST share the same decoder. Failure raises a typed source error and discards the partial batch.
+
+The [extraction guide](EXTRACTION.md) defines positions, precision, limits and security. In particular, the backend controls paths and endpoint configuration. The HTTP reader accepts an alias, checks all resolved addresses, pins the connection and consumes one bounded page. XML rejects document types and external entities. Spreadsheet formulas are rejected in the selected sheet.
+
+Step 3 can use the field names in `record.raw_data` to select mappings and carry `record_index` and location into validation results. The original record remains available as evidence. Transformation, business checks and writes have separate responsibilities and remain planned.
 
 ## Gemini boundary
 
