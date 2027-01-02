@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Context, Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -17,6 +17,26 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.db.base import Base
 from app.models.data_source import DataSource
+
+
+class AmountError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def check_amount(value: Decimal) -> Decimal:
+    """Shared guard for ORM assignment and bulk loading before PostgreSQL can round."""
+    if not isinstance(value, Decimal):
+        raise TypeError("Invoice amounts must be Decimal values")
+    if not value.is_finite() or value < 0:
+        raise AmountError("invalid_amount", "Amount must be finite and nonnegative")
+    if value >= Decimal("1e16"):
+        raise AmountError("amount_overflow", "Amount exceeds NUMERIC(18, 2)")
+    exact = value.quantize(Decimal("0.01"), context=Context(prec=19))
+    if value != exact:
+        raise AmountError("amount_precision", "Amount must be exact to two decimal places")
+    return exact
 
 
 class Invoice(Base):
@@ -50,11 +70,5 @@ class Invoice(Base):
 
     @validates("amount")
     def validate_amount(self, _key: str, value: Decimal) -> Decimal:
-        # PostgreSQL rounds extra fractional digits when inserting into NUMERIC(18, 2).
-        if not isinstance(value, Decimal):
-            raise TypeError("Invoice amounts must be Decimal values")
-        if not value.is_finite() or not Decimal(0) <= value < Decimal("1e16"):
-            raise ValueError("Invoice amount must be nonnegative and fit NUMERIC(18, 2)")
-        if value != value.quantize(Decimal("0.01")):
-            raise ValueError("Invoice amount must be exact to two decimal places")
+        check_amount(value)
         return value
