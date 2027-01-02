@@ -240,6 +240,8 @@ def test_financial_migration_preserves_phase_one_source(
                     connection.scalar(text("SELECT version_num FROM alembic_version")) == revision
                 )
                 assert connection.execute(select(DataSource.__table__)).one() == original
+        # Compare current ORM metadata only after exercising the historical 0002 boundary.
+        command.upgrade(migration_config, "head")
         command.check(migration_config)
     finally:
         engine.dispose()
