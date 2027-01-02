@@ -38,7 +38,7 @@ def process_existing_result(source_id, extraction_result, session_factory):
     return result
 ```
 
-The service processes up to 10,000 records from one source. It takes an already extracted batch and never fetches files or calls an external service. No public route or scheduler starts processing.
+The standalone service processes up to 10,000 records from one source. It takes an already extracted batch and never fetches files or calls an external service. The [local ETL API](ETL_API.md) invokes the tracked runner and reuses the same processing logic. Its mapping PUT validates the whole set under an exclusive source lock. The shared processing lock prevents a mid-processing replacement. An edit committed while the file is still being extracted can apply to that run.
 
 ## Configure fields explicitly
 

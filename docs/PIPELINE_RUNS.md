@@ -23,6 +23,8 @@ The third attempt cannot extract a reliable collection, so counts are unknown. T
 
 ## Call the runner
 
+The [Step 5 ETL API](ETL_API.md) offers a narrower local interface. Its HTTP 201 response means an attempt was recorded. Inspect the status, nullable counts and error code to determine the business outcome. The Python options below remain server-owned.
+
 Apply [migration 0003](../README.md#financial-tables-and-migration) and register the source and [mappings](FINANCIAL_PROCESSING.md#configure-fields-explicitly) first. Pass your synchronous SQLAlchemy session factory, a registered UUID and a **trusted** backend input. This call writes to the configured database.
 
 ```python
@@ -86,7 +88,7 @@ Rejected payload storage defaults to SQL NULL. Only set `retain_failed_payloads=
 
 If the service cannot confirm the durable state, `TrackingError.run_id` identifies the attempt to reconcile. A process crash can leave `RUNNING` behind. Check its state before replay. No automatic retry or stale-run repair is provided. The standalone `process_batch` entry point still works independently and creates no run history.
 
-The migration uses restricted foreign keys and a unique run-position pair. Downgrading to `0002_financial_etl_foundation` drops both tracking tables and their contents. Verify rollback only in disposable databases. Monitoring, incident creation, public execution APIs, scheduling and AI investigation remain outside this step.
+The migration uses restricted foreign keys and a unique run-position pair. Downgrading to `0002_financial_etl_foundation` drops both tracking tables and their contents. Verify rollback only in disposable databases. Phase 3 can read terminal attempts and join issues by run ID. Monitoring, incident creation, scheduling and AI investigation remain future work.
 
 ## Run the tests
 

@@ -109,6 +109,20 @@ The [tracked runner](PIPELINE_RUNS.md) commits a `RUNNING` row first. It then re
 
 If execution fails, a fresh transaction locks the run and checks its durable state. A committed result survives a lost acknowledgement. A still-running attempt becomes failed with a stage and code. A process termination or unavailable database can leave an unresolved run. No automatic restart, incident, API route or background task is involved.
 
+## Phase 2, Step 5
+
+```text
+Local client → /api/v1 → validated source and mapping operations
+                       → bounded multipart or sample alias → execute_pipeline
+                       → paginated read models ← PostgreSQL
+```
+
+The [ETL API](ETL_API.md) uses `app/api/v1/etl_requests.py` for development guards, stream limits and sanitized errors. `app/api/v1/endpoints/etl.py` defines typed operations using `app/schemas/etl.py`. `app/services/etl.py` owns source configuration, temporary input handling and the offline REST registry. The asynchronous upload handler moves synchronous database and runner work to the thread pool. Two execution slots per application process bound concurrent upload and execution work.
+
+Replacing mappings acquires an exclusive row lock on the source before validation and replacement. The processor takes a shared lock on the same source before it reads mappings. At READ COMMITTED, processing sees one committed set. An edit completed during extraction may apply to that attempt. Direct database writers must follow this lock convention too.
+
+The runner checks that the registered type still matches the selected HTTP input before opening it. The HTTP layer supplies no retention override. History and invoice projections exclude raw JSONB. Phase 3 can associate terminal status and failure details by run UUID. Detection and incident creation remain future work.
+
 ## Gemini boundary
 
 Both the status handler and CLI use the same settings model. `configured` only means both the trimmed key and the model identifier are present. The handler always says `not_checked`. A manual CLI check creates the [Google Gen AI client](https://googleapis.github.io/python-genai/) in a context manager, selects the Developer API, explicitly passes the key and model, converts seconds to milliseconds and disables retries. The CLI compares a short text response to `SENTINEL_READY` and closes the client. It never echoes provider payloads. A successful manual result is transient.

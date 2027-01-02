@@ -4,9 +4,23 @@
 
 Pipeline Sentinel is a local development foundation for investigating enterprise financial integration failures. A missing source column, invalid date or rejected API request can interrupt a financial close. Operators then have to reconstruct what happened from separate logs, database records and payloads. The long-term goal is to bring that evidence together and propose fixes for human review.
 
-**Phase 2 · Step 4** connects the five readers to invoice processing in a synchronous Python runner. Each attempt records its status, timing and counts or a safe failure code. PostgreSQL retains the rejected record positions and issues. Monitoring and investigation remain future work.
+**Phase 2 is complete for local development.** FastAPI now registers sources, replaces mappings, runs bounded uploads or the offline REST sample, and serves run history, failed positions and canonical invoices. The existing synchronous runner owns processing and transactions. Monitoring and investigation remain future work.
+
+[ETL API guide](docs/ETL_API.md) · [Step 5 verification](SENTINEL_PHASE_2_STEP_5_IMPLEMENTATION_REPORT.md) · [Final Phase 2 report](SENTINEL_PHASE_2_FINAL_IMPLEMENTATION_REPORT.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/PROJECT_ROADMAP.md) · [Phase 1 report](SENTINEL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 1 report](SENTINEL_PHASE_2_STEP_1_IMPLEMENTATION_REPORT.md) · [Phase 2 Step 2 report](SENTINEL_PHASE_2_STEP_2_IMPLEMENTATION_REPORT.md)
+
+## Try the ETL API in isolation
+
+Use the [backend setup](#windows-powershell-development) with PostgreSQL on loopback and a role allowed to create databases. If upgrading from Step 4, sync `backend/requirements-dev.txt` or rebuild the Compose backend for multipart support. From the repository root run the following in PowerShell.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.demo_etl_api
+.\.venv\Scripts\python.exe -m scripts.benchmark_etl --sizes 100 1000 5000 --repeats 3 --seed 20260115
+```
+
+Each command uses an isolated FastAPI application and disposable PostgreSQL database. The demo checks 90 stored invoices after two 100-row uploads. Regular HTTP requests to the running service use its persistent database. Keep this unauthenticated service on loopback with synthetic data.
 
 ## Try a tracked run
 
@@ -147,6 +161,8 @@ No check runs at startup, during builds, on refresh or during automated tests. T
 
 ## API and migrations
 
+The [ten financial operations](docs/ETL_API.md#operations) use `/api/v1`. The table below covers the existing system checks.
+
 | GET path | Result |
 | --- | --- |
 | `/` | Application name, version and short description |
@@ -248,7 +264,7 @@ The React app requests JSON from a modular FastAPI backend. Only backend code co
 ## Eight-phase roadmap
 
 1. **Foundation — implemented.** Development stack, health checks, schema, tests and status page.
-2. **Financial ETL engine — Steps 1–4 implemented.** Storage, five readers, explicit mappings, invoice validation, duplicate-safe loading, run history and rejection evidence.
+2. **Financial ETL engine — Steps 1–5 implemented.** Storage, five readers, explicit mappings, invoice validation, duplicate-safe loading, run history, rejection evidence and controlled local APIs.
 3. Pipeline monitoring and incidents from actual failures.
 4. Authorized diagnostic queries and evidence collection.
 5. Gemini and LangGraph investigations with cited evidence.

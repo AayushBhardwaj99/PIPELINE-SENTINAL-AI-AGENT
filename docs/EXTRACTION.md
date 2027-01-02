@@ -15,6 +15,8 @@ From the repository root with Compose running, use `docker compose exec backend 
 
 ## Call the library
 
+For HTTP callers, the [local ETL API](ETL_API.md) accepts one multipart file or a closed demonstration alias. The server chooses the temporary path and reader from the registered type. It offers no arbitrary URL, path, reader options or credentials. The examples below describe the separate trusted Python interface.
+
 ```python
 from pathlib import Path
 
